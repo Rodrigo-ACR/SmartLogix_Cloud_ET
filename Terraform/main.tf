@@ -186,8 +186,18 @@ resource "aws_security_group" "sg_smartlogix" {
 # ══════════════════════════════════════════════════════
 # 4. INSTANCIA EC2
 # ══════════════════════════════════════════════════════
+# AMI más reciente de Amazon Linux 2023 (evita usar un ID de AMI que ya no exista)
+data "aws_ami" "al2023" {
+  most_recent = true
+  owners      = ["amazon"]
+  filter {
+    name   = "name"
+    values = ["al2023-ami-2023.*-x86_64"]
+  }
+}
+
 resource "aws_instance" "ec2_smartlogix" {
-  ami                    = "ami-00e801948462f718a"
+  ami                    = data.aws_ami.al2023.id
   instance_type          = var.instance_type
   subnet_id              = aws_subnet.subred_publica.id
   vpc_security_group_ids = [aws_security_group.sg_smartlogix.id]
@@ -219,9 +229,11 @@ resource "aws_instance" "ec2_smartlogix" {
     echo '/swapfile none swap sw 0 0' >> /etc/fstab
 
     cd /home/ec2-user
-    git clone https://github.com/Rodrigo-ACR/SmartLogix_Cloud.git SmartLogix
-    chown -R ec2-user:ec2-user SmartLogix
+    git clone https://github.com/Rodrigo-ACR/SmartLogix_Cloud_ET.git SmartLogix
     cd SmartLogix
+    # URL del API Gateway para el frontend (Vite la lee de frontend/.env)
+    echo "VITE_API_URL=${aws_apigatewayv2_api.smartlogix_api.api_endpoint}" > frontend/.env
+    chown -R ec2-user:ec2-user /home/ec2-user/SmartLogix
     docker compose up -d --build
   USERDATA
 
@@ -231,10 +243,16 @@ resource "aws_instance" "ec2_smartlogix" {
 # ══════════════════════════════════════════════════════
 # 5. IP ELÁSTICA
 # ══════════════════════════════════════════════════════
+# La IP se crea primero y se asocia después: así el API Gateway puede usarla
+# en CORS y en la integración sin crear una dependencia circular con la EC2.
 resource "aws_eip" "eip_smartlogix" {
-  instance = aws_instance.ec2_smartlogix.id
-  domain   = "vpc"
-  tags     = { Name = "eip-smartlogix" }
+  domain = "vpc"
+  tags   = { Name = "eip-smartlogix" }
+}
+
+resource "aws_eip_association" "eip_assoc" {
+  instance_id   = aws_instance.ec2_smartlogix.id
+  allocation_id = aws_eip.eip_smartlogix.id
 }
 
 # ══════════════════════════════════════════════════════
@@ -246,7 +264,7 @@ resource "aws_apigatewayv2_api" "smartlogix_api" {
   description   = "API Gateway SmartLogix - valida JWT de Azure AD (Tenant SmartLogix)"
 
   cors_configuration {
-    allow_origins  = ["https://100.51.163.7", "http://100.51.163.7:5173"]
+    allow_origins  = ["https://${aws_eip.eip_smartlogix.public_ip}", "http://localhost:5173"]
     allow_methods  = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
     allow_headers  = ["Authorization", "Content-Type", "ngrok-skip-browser-warning"]
     expose_headers = ["Authorization"]
@@ -261,13 +279,13 @@ resource "aws_apigatewayv2_authorizer" "azuread_jwt" {
   name             = "AzureAD-JWT"
 
   jwt_configuration {
-    # Tenant "Evaluacion SmartLogix" (mismo que usa el frontend y el BFF)
+    # Tenant "Tenant 01" (mismo que usa el frontend y el BFF)
     audience = [
-      "2b5921ae-eb94-4deb-aea5-38abef3d7cec",
-      "api://2b5921ae-eb94-4deb-aea5-38abef3d7cec"
+      "02617f09-b928-41c5-a8cc-432069e13d2a",
+      "api://02617f09-b928-41c5-a8cc-432069e13d2a"
     ]
     # El token que emite MSAL en este tenant es v1.0: su "iss" es sts.windows.net
-    issuer   = "https://sts.windows.net/99383baf-0e02-4567-b639-98d2b555a85d/"
+    issuer   = "https://sts.windows.net/96932ae4-7193-4623-b5cc-abcd702f59d7/"
   }
 }
 
@@ -349,4 +367,8 @@ output "kafka_ui_url" {
 output "kafkaadmin_url" {
   value       = "http://${aws_eip.eip_smartlogix.public_ip}:8096/swagger-ui.html"
   description = "Swagger del microservicio administrador de Kafka"
+}
+
+output "rabbitmq_url" {
+  value = "http://${aws_eip.eip_smartlogix.public_ip}:15672"
 }

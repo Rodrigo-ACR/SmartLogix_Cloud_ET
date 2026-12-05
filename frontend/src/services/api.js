@@ -1,7 +1,8 @@
 const BASE_URL = "";
 // Las llamadas a /api pasan por el API Manager (API Gateway), que valida el JWT de Azure AD.
 // /auth/login y /register no llevan JWT, por eso siguen por BASE_URL (nginx).
-const API_URL = "https://3vy9ombqy6.execute-api.us-east-1.amazonaws.com";
+// La URL del API Gateway la escribe Terraform en frontend/.env (VITE_API_URL) al crear la EC2.
+const API_URL = import.meta.env.VITE_API_URL || "";
 
 export const getToken  = () => localStorage.getItem("azure_token") || localStorage.getItem("token");
 export const getRol    = () => localStorage.getItem("rol");

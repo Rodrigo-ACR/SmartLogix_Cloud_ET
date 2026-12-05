@@ -2,10 +2,11 @@ import { PublicClientApplication } from '@azure/msal-browser';
 
 const msalConfig = {
   auth: {
-    clientId:    '2b5921ae-eb94-4deb-aea5-38abef3d7cec',
-    authority:   'https://login.microsoftonline.com/99383baf-0e02-4567-b639-98d2b555a85d',
-    redirectUri: 'https://100.51.163.7',
-    postLogoutRedirectUri: 'https://100.51.163.7/login',
+    clientId:    '02617f09-b928-41c5-a8cc-432069e13d2a',
+    authority:   'https://login.microsoftonline.com/96932ae4-7193-4623-b5cc-abcd702f59d7',
+    // Se usa la dirección desde la que se abrió la página, así funciona con cualquier IP
+    redirectUri: window.location.origin,
+    postLogoutRedirectUri: window.location.origin + '/login',
   },
   cache: { cacheLocation: 'localStorage', storeAuthStateInCookie: false }
 };
@@ -16,8 +17,8 @@ export const msalInstance = msalAdmin;
 
 export const loginRequestAdmin = {
   scopes: [
-    'api://2b5921ae-eb94-4deb-aea5-38abef3d7cec/read',
-    'api://2b5921ae-eb94-4deb-aea5-38abef3d7cec/write'
+    'api://02617f09-b928-41c5-a8cc-432069e13d2a/read',
+    'api://02617f09-b928-41c5-a8cc-432069e13d2a/write'
   ]
 };
 
@@ -53,8 +54,8 @@ export async function logoutMsal() {
   msalAdmin.clearCache();
   const accounts = msalAdmin.getAllAccounts();
   if (accounts.length > 0) {
-    const tenantId = '99383baf-0e02-4567-b639-98d2b555a85d';
-    const postLogout = encodeURIComponent('https://100.51.163.7/login');
+    const tenantId = '96932ae4-7193-4623-b5cc-abcd702f59d7';
+    const postLogout = encodeURIComponent(window.location.origin + '/login');
     window.location.href =
       `https://login.microsoftonline.com/${tenantId}/oauth2/v2.0/logout?post_logout_redirect_uri=${postLogout}`;
   } else {

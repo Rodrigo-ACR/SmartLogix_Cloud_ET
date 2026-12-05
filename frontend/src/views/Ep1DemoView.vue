@@ -34,8 +34,8 @@
                         <div class="req-body" v-if="azure.ok">
                             <div class="ir"><span>👤 Usuario</span><strong>{{ azure.nombre }}</strong></div>
                             <div class="ir"><span>📧 Email</span><strong>{{ azure.email }}</strong></div>
-                            <div class="ir"><span>🏢 Tenant</span><code>57bd7ed4...24db</code></div>
-                            <div class="ir"><span>🔑 Client ID</span><code>6bb7a14b...856b</code></div>
+                            <div class="ir"><span>🏢 Tenant</span><code>96932ae4...59d7</code></div>
+                            <div class="ir"><span>🔑 Client ID</span><code>02617f09...3d2a</code></div>
                         </div>
                     </div>
 

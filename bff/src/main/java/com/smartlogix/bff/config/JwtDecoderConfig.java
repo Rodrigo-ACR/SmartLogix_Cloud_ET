@@ -13,9 +13,9 @@ public class JwtDecoderConfig {
 
     private static final String LOCAL_SECRET = "12345678901234567890123456789012";
 
-    // JWKS del nuevo tenant Evaluación SmartLogix
+    // JWKS del tenant "Tenant 01" (tenant01001.onmicrosoft.com)
     private static final String AZURE_JWKS_URI =
-        "https://login.microsoftonline.com/99383baf-0e02-4567-b639-98d2b555a85d/discovery/keys";
+        "https://login.microsoftonline.com/96932ae4-7193-4623-b5cc-abcd702f59d7/discovery/keys";
 
     @Bean
     public JwtDecoder jwtDecoder() {

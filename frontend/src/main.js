@@ -7,7 +7,7 @@ import './assets/styles/main.css';
 import './assets/styles/navbar.css';
 import './assets/styles/login.css';
 
-const BASE_URL = 'https://3vy9ombqy6.execute-api.us-east-1.amazonaws.com'; // API Manager (API Gateway)
+const BASE_URL = import.meta.env.VITE_API_URL || ''; // API Manager (API Gateway), definido en frontend/.env
 
 async function sincronizarUsuarioAzure(token, nombre, correo, rol) {
   try {
